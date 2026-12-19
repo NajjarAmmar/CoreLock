@@ -10,6 +10,10 @@ not updated when the app changes, except for links.
 |---|---|---|
 | [REDESIGN_PROGRESS.md](progress/REDESIGN_PROGRESS.md) | Working log of the 1.1 redesign (phases, emulator checks, CPU measurements), 2026-11-02 to 2026-11-07. | Records how each screen of today's UI was built and checked, with the measurements; ADR 0013 refers to it. |
 | [BUGFIX_PROGRESS.md](progress/BUGFIX_PROGRESS.md) | Working log of the 1.2.1 bug-fix round, then called 1.3 (audit findings F-1 to F-18 and N-items, the tests that prove each fix), 2026-11-11 to 2026-11-16. | Proof that each fix has a test that fails without it (CLAUDE.md §9.2), and the measurements before and after. |
+<<<<<<< Updated upstream
+=======
+| [PROGRESS_BUGFIXES_2.md](progress/PROGRESS_BUGFIXES_2.md) | Working log of the second 1.2.1 bug-fix round (branch `bug-fixes-2`: health check, fixes, verification), from 2026-11-18. | Record of the audit, the fixes and the checks that ran before 1.2.1. |
+>>>>>>> Stashed changes
 
 ## Phone checklists (`testing/`)
 

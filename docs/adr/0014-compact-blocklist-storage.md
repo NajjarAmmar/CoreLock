@@ -1,6 +1,6 @@
 # 0014. Keep blocklists in memory as sorted 64-bit fingerprints
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-11-22, shipped in 1.2.0)
 - **Date:** 2026-11-05
 - **Commits:** `ff131b9` (shipped in 1.2.0; the status stays Proposed until the owner accepts it)
 - **Backlog:** CLAUDE.md §16.2 item 3; hardening plan task 1.2.

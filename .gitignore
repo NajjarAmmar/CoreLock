@@ -29,6 +29,10 @@ keystore.properties
 key.properties
 signing.properties
 
+# Local secrets and service configs that must never be committed (none are used today)
+.env
+google-services.json
+
 # Machine- and IDE-specific state (never commit; already untracked)
 /.idea/
 /.kotlin/

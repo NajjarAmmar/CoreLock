@@ -7,7 +7,7 @@ import java.io.File
 /**
  * Onboarding lists every server the app itself contacts. When someone adds a new
  * download or lookup in one of these files, this test fails until the text says so,
- * in every language and in both flavours.
+ * in every language.
  */
 class OutboundHostsDisclosureTest {
 

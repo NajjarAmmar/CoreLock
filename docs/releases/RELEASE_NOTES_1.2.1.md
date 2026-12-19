@@ -1,5 +1,7 @@
 # CoreLock 1.2.1
 
+> **Draft:** 1.2.1 is not published yet.
+
 A safety and reliability update. Install it over 1.2.0: your rules, settings and history
 stay. One APK for Android 7.0 and newer (ARM phones, 64- and 32-bit), published only on
 GitHub Releases.

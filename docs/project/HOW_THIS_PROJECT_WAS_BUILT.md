@@ -12,8 +12,13 @@ VPN service to filter traffic on the phone itself. It was built by me, Ammar Naj
 AI assistance, between 21 April 2026 (first commit) and November 2026. I decided what to
 build, reviewed the AI's work, tested it and released it; AI tools were used for the
 implementation, tests and documents, under rules I set. [OWNER: if you want, say roughly
+<<<<<<< Updated upstream
 how much of the code the AI wrote; the repository does not record it.] The repository has 186 commits; 180 are mine
 and 6 are automatic dependency updates (Dependabot). Two versions are published (tags
+=======
+how much of the code the AI wrote; the repository does not record it.] The repository has 199 commits; 192 are mine
+and 7 are automatic dependency updates (Dependabot). Two versions are published (tags
+>>>>>>> Stashed changes
 `v1.0.0` and `v1.2.0`); 1.2.1 is prepared.
 
 ## My role
@@ -44,7 +49,11 @@ and 6 are automatic dependency updates (Dependabot). Two versions are published 
 - **Claude (chat):** planning, architecture and code reviews, writing the prompts for the
   coding agent, and the phone-test checklists.
 - **Claude Code (coding agent):** implementation, tests, security audits, documentation
+<<<<<<< Updated upstream
   and emulator checks. 43 of the 186 commits carry a `Co-Authored-By` line for a Claude
+=======
+  and emulator checks. 43 of the 199 commits carry a `Co-Authored-By` line for a Claude
+>>>>>>> Stashed changes
   model (24 Claude Sonnet 4.6, 19 Claude Opus 5.5). [OWNER: say whether other commits
   were also AI-assisted without that line.]
 - **Skills** (instruction packs the agent loads):
@@ -73,7 +82,11 @@ and 6 are automatic dependency updates (Dependabot). Two versions are published 
 
 ## How the work was verified
 
+<<<<<<< Updated upstream
 - **Unit tests:** 1,296, with 0 failures at the end of the 1.2.1 work (1,202 when that
+=======
+- **Unit tests:** 1,321, with 0 failures at the end of the 1.2.1 work (1,202 when that
+>>>>>>> Stashed changes
   round started).
 - **Instrumented tests:** 22 on an emulator, in 7 files, including Room database
   migration tests (`AppDatabaseMigrationTest` alone has 9).
