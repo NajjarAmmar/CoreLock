@@ -310,4 +310,29 @@ class ClientHelloParserTest {
         val ext = byteArrayOf(0x00, 0x00, 0x00, (name.size + 5).toByte(), 0x00, (name.size + 3).toByte(), 0x00, 0x00, name.size.toByte()) + name
         assertEquals("news.example.org", ClientHelloParser.parse(helloWithExtensions(ext))!!.sni)
     }
+
+    // Found by the fuzzer: with two server_name extensions the parser kept the last, so a
+    // blocked first name could hide behind an allowed second one. Either order, and any
+    // number of copies, is unreadable.
+    @Test
+    fun two_server_name_extensions_are_unreadable() {
+        for (exts in listOf(
+            buildSniExtension("ads.example.com") + buildSniExtension("allowed.example.org"),
+            buildSniExtension("allowed.example.org") + buildSniExtension("ads.example.com"),
+            buildSniExtension("a.example") + buildSniExtension("b.example") + buildSniExtension("a.example"),
+        )) {
+            val hello = ClientHelloParser.parse(helloWithExtensions(exts))!!
+            assertNull(hello.sni)
+            assertTrue(hello.sniRejected)
+            assertTrue(hello.sniUnreadable)
+        }
+    }
+
+    @Test
+    fun one_server_name_among_other_extensions_is_still_read() {
+        val exts = buildGroupsExtension(listOf(0x001d)) + buildSniExtension("news.example.org") + buildAlpnExtension(listOf("h2"))
+        val hello = ClientHelloParser.parse(helloWithExtensions(exts))!!
+        assertEquals("news.example.org", hello.sni)
+        assertFalse(hello.sniUnreadable)
+    }
 }

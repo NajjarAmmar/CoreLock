@@ -123,6 +123,9 @@ object HttpRequestHost {
             nameEnd = colon
         }
         if (nameEnd > from && data[nameEnd - 1] == DOT) nameEnd--
+        // One trailing dot is the root ("example.com."); a second one is no name. Kept, it
+        // gave "ads.example.com." that matched no rule, so "ads.example.com.." slipped by.
+        if (nameEnd > from && data[nameEnd - 1] == DOT) return Result.Unreadable
         val n = nameEnd - from
         if (n <= 0 || n > 253) return Result.Unreadable
         var allDigitsOrDots = true

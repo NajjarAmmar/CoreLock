@@ -1,0 +1,90 @@
+# Semgrep rules for CoreLock's own "red flags" (secure coding rules of the project,
+# CLAUDE.md §4.3). Run from the repository root:
+#   semgrep scan --config tools/semgrep/corelock-rules.yml --metrics=off app/src/main app/src/enterprise
+# --metrics=off keeps Semgrep from sending usage data. Not run in CI yet.
+rules:
+  - id: log-exception-in-release
+    languages: [kotlin]
+    severity: WARNING
+    message: Log.w/Log.e stays in release builds. Log the class of the failure, not the exception or its message.
+    pattern-either:
+      - pattern: Log.w($TAG, $MSG, $E)
+      - pattern: Log.e($TAG, $MSG, $E)
+      - pattern-regex: Log\.(w|e)\([^\n]*\.(message|localizedMessage|stackTraceToString\(\))
+  - id: empty-catch
+    languages: [kotlin]
+    severity: WARNING
+    message: Empty catch block. Count the failure and log its class.
+    pattern-regex: catch\s*\([^)]*\)\s*\{\s*\}
+  - id: pendingintent-mutable
+    languages: [kotlin]
+    severity: ERROR
+    message: A mutable PendingIntent can be changed by the app that receives it. Use FLAG_IMMUTABLE.
+    pattern: PendingIntent.FLAG_MUTABLE
+  - id: receiver-registered-without-export-flag
+    languages: [kotlin]
+    severity: ERROR
+    message: registerReceiver without an export flag is exported below Android 13. Use ContextCompat with RECEIVER_NOT_EXPORTED.
+    pattern-either:
+      - pattern: registerReceiver($R, $F)
+      - pattern: $CTX.registerReceiver($R, $F)
+  - id: weak-hash
+    languages: [kotlin]
+    severity: WARNING
+    message: MD5 or SHA-1. Fine for a fingerprint format that requires it, never for integrity or secrets.
+    pattern-regex: MessageDigest\.getInstance\(\s*"(MD5|SHA-?1)"\s*\)
+  - id: ecb-or-static-cipher
+    languages: [kotlin]
+    severity: WARNING
+    message: ECB mode, or a cipher without an explicit mode. Check that the protocol requires it.
+    pattern-regex: Cipher\.getInstance\(\s*"(AES|DES|DESede)(/ECB[^"]*)?"\s*\)
+  - id: trust-all-certificates
+    languages: [kotlin]
+    severity: ERROR
+    message: A TrustManager that accepts every certificate. Must never face a real server.
+    pattern-regex: override fun check(Server|Client)Trusted\([^)]*\)\s*(\{\s*\}|=\s*Unit)
+  - id: hostname-verifier-allows-all
+    languages: [kotlin]
+    severity: ERROR
+    message: A HostnameVerifier that always returns true.
+    pattern-regex: HostnameVerifier\s*\{[^}]*->\s*true\s*\}
+  - id: tls-socket-without-name-check
+    languages: [kotlin]
+    severity: WARNING
+    message: A raw SSLSocket checks the chain but not the host name. Set endpointIdentificationAlgorithm = "HTTPS".
+    pattern-regex: \bas\s+(javax\.net\.ssl\.)?SSLSocket\b
+  - id: cleartext-url
+    languages: [kotlin]
+    severity: WARNING
+    message: A cleartext http:// URL in code.
+    pattern-regex: '"http://[^"\s]+'
+  - id: sql-built-from-strings
+    languages: [kotlin]
+    severity: WARNING
+    message: SQL built with string templates or concatenation. Use bound parameters unless every part is a constant.
+    pattern-regex: (execSQL|rawQuery|SimpleSQLiteQuery)\(\s*"[^"\n]*(\$\{?[A-Za-z]|"\s*\+)
+  - id: webview
+    languages: [kotlin]
+    severity: WARNING
+    message: WebView in a firewall app. Not expected; review JavaScript and file access settings.
+    pattern-regex: \b(WebView\(|javaScriptEnabled\s*=\s*true|addJavascriptInterface\()
+  - id: world-accessible-file
+    languages: [kotlin]
+    severity: ERROR
+    message: World-readable or world-writable file mode.
+    pattern-regex: MODE_WORLD_(READABLE|WRITEABLE)
+  - id: process-execution
+    languages: [kotlin]
+    severity: WARNING
+    message: Starting a process from the app. Check the arguments are constants.
+    pattern-regex: (Runtime\.getRuntime\(\)\.exec\(|ProcessBuilder\()
+  - id: insecure-random-for-secrets
+    languages: [kotlin]
+    severity: WARNING
+    message: java.util.Random or kotlin.random.Random. Keys, tokens and nonces need SecureRandom.
+    pattern-regex: \b(java\.util\.Random\(|Random\.(nextBytes|nextInt|nextLong)\(|Random\(\))
+  - id: hardcoded-secret
+    languages: [kotlin]
+    severity: ERROR
+    message: Looks like a secret in source code.
+    pattern-regex: (?i)\b(api[_-]?key|secret|passw(or)?d|token)\w*\s*=\s*"[A-Za-z0-9+/_\-]{12,}"

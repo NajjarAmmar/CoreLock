@@ -33,6 +33,16 @@ class HttpRequestHostTest {
         assertEquals(Result.NoHost, read("GET / HTTP/1.1\r\nHost:\r\n\r\n"))
     }
 
+    // Found by the fuzzer: only one trailing dot was removed, so "ads.example.com.." became
+    // "ads.example.com.", which matched no rule. One dot is the root; more is no name.
+    @Test fun a_host_ending_in_two_dots_is_unreadable() {
+        assertEquals(Result.Host("ads.example.com"), read("GET / HTTP/1.1\r\nHost: ads.example.com.\r\n\r\n"))
+        assertEquals(Result.Unreadable, read("GET / HTTP/1.1\r\nHost: ads.example.com..\r\n\r\n"))
+        assertEquals(Result.Unreadable, read("GET / HTTP/1.1\r\nHost: ads.example.com..:80\r\n\r\n"))
+        assertEquals(Result.Unreadable, read("GET http://ads.example.com../x HTTP/1.1\r\n\r\n"))
+        assertEquals(Result.Unreadable, read("CONNECT ads.example.com..:443 HTTP/1.1\r\n\r\n"))
+    }
+
     @Test fun a_host_that_is_no_name_is_unreadable() {
         assertEquals(Result.Unreadable, read("GET / HTTP/1.1\r\nHost: a b.example\r\n\r\n"))
         assertEquals(Result.Unreadable, read("GET / HTTP/1.1\r\nHost: " + "a".repeat(254) + "\r\n\r\n"))
