@@ -1,0 +1,11 @@
+# gitleaks findings accepted by the owner (2026-12-20). Format: commit:path:rule:line.
+# gitleaks (tools/checks check 2 and the CI secret scan) skips exactly these findings; anything
+# new is still reported. Never list a live secret here: revoke it first.
+
+# Test inputs for the payload redactor, not secrets: a sample JWT and a 12-character fake key.
+93cd80985b8a43f156b5fbd420413d9e4ce2e52d:app/src/test/java/com/privacyguard/vpn/mitm/PiiRedactorTest.kt:jwt:61
+93cd80985b8a43f156b5fbd420413d9e4ce2e52d:app/src/test/java/com/privacyguard/vpn/mitm/PiiRedactorTest.kt:generic-api-key:110
+# Tracker host names (Amplitude), not a key.
+a215c7e0dce2bb160e5b0edc6bc5f5ae6ca87da7:app/src/main/java/com/privacyguard/app/core/tracker/TrackerDatabase.kt:generic-api-key:122
+# revoked 2026-12-20 (docs/security/INCIDENTS.md)
+6b0f807db14ce47984c4ba96dc1c866b574eeed0:.claude/settings.local.json:generic-api-key:5

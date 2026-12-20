@@ -1,0 +1,13 @@
+# Write permissions and kept checkout credentials approved by the owner (CLAUDE.md §11,
+# 2026-11-05). Every other workflow and job must stay read-only. Read by checks/08-workflows.sh.
+#
+#   permission <workflow-file> <job> <scope>
+#   persist-credentials <workflow-file> <job>
+
+# nightly.yml › live-lists opens or comments on the failure issue.
+permission nightly.yml live-lists issues
+
+# malware-snapshot.yml › refresh pushes its branch and opens the pull request.
+permission malware-snapshot.yml refresh contents
+permission malware-snapshot.yml refresh pull-requests
+persist-credentials malware-snapshot.yml refresh

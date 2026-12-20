@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# CoreLock pre-commit hook: secrets (2), conflict markers (4) and logging (10) on the staged
+# files only. Takes a few seconds; the slow checks run in run-all.sh and CI.
+#
+# Enable it for this clone (nothing is installed until you run this yourself):
+#   git config core.hooksPath tools/checks/hooks
+# Skip it once, knowingly:  git commit --no-verify   (CI still runs the checks)
+exec bash "$(git rev-parse --show-toplevel)/tools/checks/run-all.sh" --staged

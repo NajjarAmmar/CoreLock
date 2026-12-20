@@ -37,6 +37,7 @@ Every document in the repository, with one line on what it is for. Start with th
 | [testing/README.md](testing/README.md) | Which phone checklists and test reports exist and how they fit together. |
 | [testing/PHONE_TEST_1.2.1.md](testing/PHONE_TEST_1.2.1.md) | Phone checklist for 1.2.1: the update from 1.2.0, the 1.2.1 changes, daily use, battery, other phones and networks. |
 | [testing/SECURITY_TEST_2026-10-14.md](testing/SECURITY_TEST_2026-10-14.md) | Security test against OWASP MASVS: findings V-01 to V-18 and their status. |
+| [security/INCIDENTS.md](security/INCIDENTS.md) | Security incidents in this repository: what happened, how it was found and fixed (2026-12-20: API key in the git history, revoked). |
 
 ## Design and translations
 
@@ -59,8 +60,10 @@ Every document in the repository, with one line on what it is for. Start with th
 
 ## Scripts
 
-`tools/` holds a GeoIP table generator and two repro scripts; each explains its use in its
-header comment. A summary is in [project/DEVELOPMENT.md](project/DEVELOPMENT.md#scripts-in-tools).
+`tools/` holds the repository security checks ([tools/checks/README.md](../tools/checks/README.md)),
+the Semgrep rules ([tools/semgrep/README.md](../tools/semgrep/README.md)), a GeoIP table
+generator and two repro scripts; each script explains its use in its header comment. A summary
+is in [project/DEVELOPMENT.md](project/DEVELOPMENT.md#scripts-in-tools).
 
 ## Conventions
 
