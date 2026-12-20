@@ -15,7 +15,7 @@ Values of secrets are never written here. Newest first.
 | **Exposure** | The commit is in the history of every branch and of tags `v1.0.0` and `v1.2.0`. The repository is public, so the key was readable by anyone in the history from 2026-04-22 until it was revoked. The released source trees do not hold the key: `v1.0.0` (and its source download) contains the file, but the version without the key; `v1.2.0` does not contain the file. |
 | **Found** | 2026-12-20, by `tools/checks` check 2 (secrets in the full history), on its first run. |
 | **Revoked** | 2026-12-20, by the owner, at the service. |
-| **Misuse** | [OWNER: result of the service's usage log, e.g. "no use the owner does not recognise" or what was seen] |
+| **Misuse** | Usage log checked on 2026-12-20: no unknown use. |
 | **Users affected** | None known. The key gave access to the owner's account at that service only, not to CoreLock, its signing key, or any user data. |
 
 **Root cause.** When the key was committed, `.gitignore` did not exclude
