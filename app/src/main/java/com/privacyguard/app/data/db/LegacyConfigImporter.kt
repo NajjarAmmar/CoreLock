@@ -40,7 +40,7 @@ internal object LegacyConfigImporter {
             Log.i(TAG, "Moved rules to config.db")
         } catch (e: Exception) {
             // The old table is kept, so the next open retries.
-            Log.e(TAG, "Moving rules to config.db failed; will retry", e)
+            Log.e(TAG, "Moving rules to config.db failed; will retry: ${e.javaClass.simpleName}")
         }
     }
 

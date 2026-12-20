@@ -145,7 +145,7 @@ class CaInstallHelper(
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
         } catch (e: Exception) {
-            Log.e(TAG, "getDerFileInstallIntent: failed — ${e.message}", e)
+            Log.e(TAG, "getDerFileInstallIntent: failed: ${e.javaClass.simpleName}")
             null
         }
     }
@@ -225,7 +225,7 @@ class CaInstallHelper(
             Log.i(TAG, "exportViaMediaStore: ✅ uri=$insertUri")
             ExportResult.MediaStoreEntry(insertUri)
         } catch (e: Exception) {
-            Log.e(TAG, "exportViaMediaStore: write failed", e)
+            Log.e(TAG, "exportViaMediaStore: write failed: ${e.javaClass.simpleName}")
             resolver.delete(insertUri, null, null)
             null
         }
@@ -252,7 +252,7 @@ class CaInstallHelper(
             Log.i(TAG, "exportViaFilesystem: ✅ path=${caFile.absolutePath}")
             ExportResult.LegacyFile(caFile, fileUri)
         } catch (e: Exception) {
-            Log.e(TAG, "exportViaFilesystem: failed", e)
+            Log.e(TAG, "exportViaFilesystem: failed: ${e.javaClass.simpleName}")
             null
         }
     }
@@ -321,7 +321,7 @@ class CaInstallHelper(
                     ?.encoded?.contentEquals(ourCert.encoded) == true
             }
         } catch (e: Exception) {
-            Log.w(TAG, "isCaTrustedByDevice: unable to inspect AndroidCAStore: ${e.message}")
+            Log.w(TAG, "isCaTrustedByDevice: unable to inspect AndroidCAStore: ${e.javaClass.simpleName}")
             false
         }
     }
@@ -344,7 +344,7 @@ class CaInstallHelper(
                     CaPolicy.isOurs(info.cn, info.org) && (ourCert == null || !cert.encoded.contentEquals(ourCert.encoded))
                 }
         } catch (e: Exception) {
-            Log.w(TAG, "staleTrustedCaCount: unable to inspect AndroidCAStore: ${e.message}")
+            Log.w(TAG, "staleTrustedCaCount: unable to inspect AndroidCAStore: ${e.javaClass.simpleName}")
             0
         }
     }

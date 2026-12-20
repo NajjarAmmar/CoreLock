@@ -116,8 +116,10 @@ Say a news app opens `https://ads.example.net/pixel`.
    The ClientHello is reassembled first, across TCP segments and across TLS records
    (TLS allows a hello to span records), up to 16 KB (`core/tls/ClientHelloAssembler.kt`).
    At Standard and Strict, port 443 fails closed: a hello that is truncated,
-   malformed, larger than 16 KB, or whose SNI is not a name at all resets the
-   connection before a byte reaches the server. A complete hello with no SNI at all
+   malformed, larger than 16 KB, whose SNI is not a name at all, or that carries
+   more than one server name extension (TLS forbids a repeated extension, and which
+   copy a server reads is not ours to guess) resets the connection before a byte
+   reaches the server. A complete hello with no SNI at all
    passes (IP-only TLS), and so does one whose SNI is a single-label name or an IP
    literal (an intranet host such as `wiki` or `10.0.0.5`): not standard, but it
    hides nothing; it still raises the *Invalid server name* alert. A stream that does
@@ -140,7 +142,9 @@ Say a news app opens `https://ads.example.net/pixel`.
    For plain HTTP the request line marks the connection as *cleartext*, and the site
    name is read from the request: the target's host when it is a full URL (or
    CONNECT's host), else the `Host` header (`core/http/HttpRequestHost.kt`; header block
-   up to 8 KB, buffered across segments). It gets the same decision as an SNI; a
+   up to 8 KB, buffered across segments). Like every other name, it is lower-cased and
+   loses its trailing dots, so the name read is the name decided at every level; a
+   name made only of dots is no name. It gets the same decision as an SNI; a
    blocked one resets the connection, recorded as stopped by *Site name in an
    unencrypted request*. At Standard and Strict a request whose name can't be trusted
    (two Host headers, a target and Host that disagree, a header block over 8 KB, or a
@@ -180,8 +184,8 @@ QUIC depends on the protection level (`vpn/firewall/QuicGate.kt`):
 - **Standard and Strict:** a new QUIC flow's packets are held until its
   ClientHello is complete, so nothing reaches the server before the check. A
   QUIC Initial that cannot be read (unknown version or frame, or no complete
-  ClientHello after 6 packets, or a server name that is not a name at all, which
-  TCP resets too) is dropped, and the app falls back to TCP. Other
+  ClientHello after 6 packets, or a server name that is not a name at all or is
+  given more than once, which TCP resets too) is dropped, and the app falls back to TCP. Other
   traffic on UDP 443 (calls over STUN/TURN, VPNs) is not touched. Holding is
   limited to 128 flows and 512 KB at once; past that, new QUIC flows are dropped.
 - **Minimal:** packets are forwarded while the ClientHello is read, and QUIC that

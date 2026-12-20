@@ -320,6 +320,9 @@ class ClientHelloParserTest {
             buildSniExtension("ads.example.com") + buildSniExtension("allowed.example.org"),
             buildSniExtension("allowed.example.org") + buildSniExtension("ads.example.com"),
             buildSniExtension("a.example") + buildSniExtension("b.example") + buildSniExtension("a.example"),
+            buildSniExtension("news.example.org") + buildSniExtension("news.example.org"),   // same name
+            buildSniExtension("news.example.org") + buildSniExtension("bad name!.example"),  // valid, then invalid
+            buildSniExtension("bad name!.example") + buildSniExtension("news.example.org"),  // invalid, then valid
         )) {
             val hello = ClientHelloParser.parse(helloWithExtensions(exts))!!
             assertNull(hello.sni)

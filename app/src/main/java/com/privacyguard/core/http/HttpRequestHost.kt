@@ -122,10 +122,10 @@ object HttpRequestHost {
             if (!isPort(data, colon + 1, to)) return Result.Unreadable
             nameEnd = colon
         }
-        if (nameEnd > from && data[nameEnd - 1] == DOT) nameEnd--
-        // One trailing dot is the root ("example.com."); a second one is no name. Kept, it
-        // gave "ads.example.com." that matched no rule, so "ads.example.com.." slipped by.
-        if (nameEnd > from && data[nameEnd - 1] == DOT) return Result.Unreadable
+        // Every trailing dot goes, as NameBlockPolicy and the TLS/QUIC reader strip them, so the
+        // name returned is the name decided, at every level. Refusing "example.com.." as
+        // unreadable instead would skip the name check where unreadable input passes (Minimal).
+        while (nameEnd > from && data[nameEnd - 1] == DOT) nameEnd--
         val n = nameEnd - from
         if (n <= 0 || n > 253) return Result.Unreadable
         var allDigitsOrDots = true

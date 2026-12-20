@@ -37,7 +37,7 @@ class MdmConfigReceiver : BroadcastReceiver() {
             try {
                 ManagedConfigApplier.apply(context)
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to apply managed configuration", e)
+                Log.e(TAG, "Failed to apply managed configuration: ${e.javaClass.simpleName}")
             } finally {
                 pending.finish()
             }

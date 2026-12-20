@@ -55,11 +55,7 @@ Every document in the repository, with one line on what it is for. Start with th
 | [project/HOW_THIS_PROJECT_WAS_BUILT.md](project/HOW_THIS_PROJECT_WAS_BUILT.md) | How CoreLock was made, who decided what, and how the work was checked. |
 | [project/GOOGLE_DEVELOPER_VERIFICATION.md](project/GOOGLE_DEVELOPER_VERIFICATION.md) | Decision brief on Google's developer verification for sideloaded apps (decision still open). |
 | [CLAUDE.md](../CLAUDE.md) | The engineering handbook: rules, threat model, architecture and standards. AI coding agents read it first. |
-<<<<<<< Updated upstream
-| [archive/README.md](archive/README.md) | Superseded material kept for its history: working logs, the 1.1.0 and 1.2.0 phone checklists, the 1.0–1.2 translation reviews. |
-=======
 | [archive/README.md](archive/README.md) | Superseded material kept for its history: working logs (including [the second 1.2.1 bug-fix round](archive/progress/PROGRESS_BUGFIXES_2.md)), the 1.1.0 and 1.2.0 phone checklists, the 1.0–1.2 translation reviews. |
->>>>>>> Stashed changes
 
 ## Scripts
 

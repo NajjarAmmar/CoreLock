@@ -4,6 +4,7 @@ import com.privacyguard.core.filter.FilterEngine.BlockLevel
 import com.privacyguard.core.tls.QuicInitial
 import com.privacyguard.core.tls.QuicSniTracker
 import com.privacyguard.core.tls.QuicTestPackets.clientHello
+import com.privacyguard.core.tls.QuicTestPackets.clientHelloWithNames
 import com.privacyguard.core.tls.QuicTestPackets.crypto
 import com.privacyguard.core.tls.QuicTestPackets.initial
 import com.privacyguard.core.tls.QuicTestPackets.shortHeader
@@ -75,6 +76,56 @@ class QuicFuzzTest {
                 if (r is QuicSniTracker.Result.Hello) assertTrue(r.held.size <= QuicSniTracker.MAX_DATAGRAMS)
             }
         }
+    }
+
+    /**
+     * Mutated ClientHellos with repeated server_name, through the gate at Standard: a hello
+     * the parser calls unreadable is never forwarded, and a forwarded name always comes
+     * from a hello the parser reads the same way.
+     */
+    @Test
+    fun repeated_server_name_through_the_gate() {
+        val seeds = listOf(
+            clientHelloWithNames("news.example.org", "ads.example.com"),
+            clientHelloWithNames("ads.example.com", "ads.example.com"),
+            clientHelloWithNames("news.example.org", "bad name!.example"),
+            clientHelloWithNames("news.example.org"),
+        )
+        Fuzz.run("QUIC repeated server_name", seeds, rngSeed = 0x51C, iterations = 5_000) { msg ->
+            if (msg.size < 4 || msg.size > 1_100) return@run                   // one datagram
+            // Only messages whose length field is honest, so the gate sees what parseHandshake sees.
+            val declared = ((msg[1].toInt() and 0xFF) shl 16) or ((msg[2].toInt() and 0xFF) shl 8) or (msg[3].toInt() and 0xFF)
+            if (declared != msg.size - 4) return@run
+            val parsed = com.privacyguard.core.tls.ClientHelloParser.parseHandshake(msg)
+            val gate = QuicGate<Int>(userChoice = { false }, level = { BlockLevel.STANDARD }, now = { 0L })
+            val v = gate.onNewFlow(1, initial(crypto(0, msg), pn = 0))
+            if (parsed?.sniUnreadable == true) assertTrue("unreadable hello forwarded", v !is QuicGate.Verdict.Forward)
+            if (v is QuicGate.Verdict.Forward && v.hello?.sni != null) {
+                assertTrue(parsed?.sni == v.hello?.sni)
+                assertTrue("name forwarded from ${serverNameCount(msg)} server_name extensions", serverNameCount(msg) == 1)
+            }
+        }
+    }
+
+    /** server_name extensions in a bare ClientHello message, walked independently of the parser. */
+    private fun serverNameCount(m: ByteArray): Int {
+        fun u16At(i: Int) = ((m[i].toInt() and 0xFF) shl 8) or (m[i + 1].toInt() and 0xFF)
+        var p = 4 + 2 + 32
+        if (p >= m.size) return 0
+        p += 1 + (m[p].toInt() and 0xFF)
+        if (p + 2 > m.size) return 0
+        p += 2 + u16At(p)
+        if (p >= m.size) return 0
+        p += 1 + (m[p].toInt() and 0xFF)
+        if (p + 2 > m.size) return 0
+        val extEnd = minOf(m.size, p + 2 + u16At(p)); p += 2
+        var count = 0
+        while (p + 4 <= extEnd) {
+            val type = u16At(p); val len = u16At(p + 2); p += 4
+            if (type == 0) count++
+            p = minOf(p + len, extEnd)
+        }
+        return count
     }
 
     @Test

@@ -73,7 +73,7 @@ class DeviceAdminReceiver : android.app.admin.DeviceAdminReceiver() {
                 Log.i(TAG, "installCaCert: result=$installed")
                 installed
             } catch (e: Exception) {
-                Log.e(TAG, "installCaCert failed", e)
+                Log.e(TAG, "installCaCert failed: ${e.javaClass.simpleName}")
                 false
             }
         }

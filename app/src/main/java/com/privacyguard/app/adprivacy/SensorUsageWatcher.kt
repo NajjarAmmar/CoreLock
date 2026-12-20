@@ -69,7 +69,7 @@ class SensorUsageWatcher(
             audioCallback.onRecordingConfigChanged(audio.activeRecordingConfigurations)
             camera.registerAvailabilityCallback(cameraCallback, handler)
         } catch (e: Exception) {
-            Log.w(TAG, "Sensor watch unavailable: ${e.message}")
+            Log.w(TAG, "Sensor watch unavailable: ${e.javaClass.simpleName}")
         }
     }
 

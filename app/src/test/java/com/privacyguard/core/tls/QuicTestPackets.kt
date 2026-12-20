@@ -59,6 +59,19 @@ object QuicTestPackets {
         return byteArrayOf(1, (body.size ushr 16).toByte(), (body.size ushr 8).toByte(), body.size.toByte()) + body
     }
 
+    /** A ClientHello handshake message with one server_name extension per entry of [names]. */
+    fun clientHelloWithNames(vararg names: String): ByteArray {
+        fun u16(v: Int) = byteArrayOf((v ushr 8).toByte(), v.toByte())
+        var ext = ByteArray(0)
+        for (sni in names) {
+            val name = sni.toByteArray()
+            ext += u16(0) + u16(name.size + 5) + u16(name.size + 3) + byteArrayOf(0) + u16(name.size) + name
+        }
+        ext += u16(0x002b) + u16(3) + byteArrayOf(2, 3, 4)
+        val body = u16(0x0303) + ByteArray(32) + byteArrayOf(0) + u16(2) + u16(0x1301) + byteArrayOf(1, 0) + u16(ext.size) + ext
+        return byteArrayOf(1, (body.size ushr 16).toByte(), (body.size ushr 8).toByte(), body.size.toByte()) + body
+    }
+
     /** A large (post-quantum sized) ClientHello for [sni], split over two Initials. */
     fun splitHello(sni: String): Pair<ByteArray, ByteArray> {
         val ch = clientHello(sni, filler = 1400)

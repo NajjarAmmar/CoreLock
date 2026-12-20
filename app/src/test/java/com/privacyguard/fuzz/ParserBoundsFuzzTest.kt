@@ -72,6 +72,44 @@ class ParserBoundsFuzzTest {
         }
     }
 
+    /** How many server_name extensions the extensions block holds, walked independently of the parser. */
+    private fun serverNameCount(d: ByteArray): Int {
+        fun u16At(i: Int) = ((d[i].toInt() and 0xFF) shl 8) or (d[i + 1].toInt() and 0xFF)
+        var p = 5 + 4 + 2 + 32
+        if (p >= d.size) return 0
+        p += 1 + (d[p].toInt() and 0xFF)
+        if (p + 2 > d.size) return 0
+        p += 2 + u16At(p)
+        if (p >= d.size) return 0
+        p += 1 + (d[p].toInt() and 0xFF)
+        if (p + 2 > d.size) return 0
+        val extEnd = minOf(d.size, p + 2 + u16At(p)); p += 2
+        var count = 0
+        while (p + 4 <= extEnd) {
+            val type = u16At(p); val len = u16At(p + 2); p += 4
+            if (type == 0) count++
+            p = minOf(p + len, extEnd)
+        }
+        return count
+    }
+
+    // A repeated server_name never gives a name: TLS forbids it, and a server may read
+    // either copy. A name comes back only from a hello with exactly one.
+    @Test fun repeatedServerNameNeverGivesAName() {
+        val seeds = listOf(
+            hello(sniExt("news.example.org") + sniExt("ads.example.com")),
+            hello(sniExt("ads.example.com") + sniExt("ads.example.com")),
+            hello(sniExt("news.example.org") + u16(0x0010) + u16(5) + u16(3) + byteArrayOf(2) + "h2".toByteArray() + sniExt("bad name!.example")),
+            hello(sniExt("a.example") + sniExt("b.example") + sniExt("c.example")),
+        )
+        Fuzz.run("ClientHello repeated server_name", seeds, rngSeed = 0x5A2) { data ->
+            val hello = ClientHelloParser.parse(data) ?: return@run
+            val count = serverNameCount(data)
+            if (hello.sni != null) assertTrue("name \"${hello.sni}\" from $count server_name extensions", count == 1)
+            if (count >= 2) assertTrue("$count server_name extensions must be unreadable", hello.sniUnreadable)
+        }
+    }
+
     @Test fun dnsNamesStayWithinRfcLimits() {
         val q = com.privacyguard.core.packet.DnsPacket.buildQuery("ads.example.com", 0x1234)
         val target = com.privacyguard.core.packet.DnsPacket.encodeName("trk.example.net")

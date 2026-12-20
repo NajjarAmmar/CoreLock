@@ -93,7 +93,7 @@ object DatabaseEncryption {
             // Only a key that is permanently gone justifies deleting data; anything
             // else (a busy Keystore) propagates and is retried on the next open.
             if (!isPermanentKeyLoss(e)) throw e
-            Log.w(TAG, "Database key lost; recreating all encrypted databases", e)
+            Log.w(TAG, "Database key lost; recreating all encrypted databases: ${e.javaClass.simpleName}")
             // Every database shares this passphrase, so none of them can be opened.
             recreateAllEncrypted(appContext)
             store.resetDatabasePassphrase()
@@ -105,7 +105,7 @@ object DatabaseEncryption {
                 encryptInPlace(dbFile, passphrase)
             } catch (e: Exception) {
                 // Never fall back to the plaintext file.
-                Log.e(TAG, "Encrypting the existing database failed; recreating it", e)
+                Log.e(TAG, "Encrypting the existing database failed; recreating it: ${e.javaClass.simpleName}")
                 recreate(appContext, databaseName)
             }
         }
