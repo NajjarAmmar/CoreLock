@@ -57,13 +57,13 @@ class SecureSecretStore private constructor(
             SecureRandom().nextBytes(seed)
             putBytes(KEY_INSTALLATION_SECRET, seed)
         } catch (e: GeneralSecurityException) {
-            Log.w("SecureSecretStore", "Deferring bootstrap: keystore unavailable (device locked?)", e)
+            Log.w("SecureSecretStore", "Deferring bootstrap: keystore unavailable (device locked?): ${e.javaClass.simpleName}")
         } catch (e: ProviderException) {
             // Keystore reports key-generation failures as this RuntimeException, and
             // some devices refuse an unlocked-device-required key when no secure lock
             // screen is set. Escaping here would crash Application.onCreate, and with
             // it the VPN service, on every start.
-            Log.w("SecureSecretStore", "Deferring bootstrap: master key could not be created", e)
+            Log.w("SecureSecretStore", "Deferring bootstrap: master key could not be created: ${e.javaClass.simpleName}")
         } finally {
             seed.fill(0)
         }

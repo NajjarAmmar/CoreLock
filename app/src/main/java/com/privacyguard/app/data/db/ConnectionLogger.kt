@@ -55,7 +55,7 @@ class ConnectionLogger private constructor(
             throw e
         } catch (e: Exception) {
             if (failedBatches++ % 100 == 0) {
-                Log.w(TAG, "Dropped ${batch.size} connection rows (failure #$failedBatches)", e)
+                Log.w(TAG, "Dropped ${batch.size} connection rows (failure #$failedBatches): ${e.javaClass.simpleName}")
             }
         }
     }

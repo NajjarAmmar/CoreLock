@@ -138,7 +138,7 @@ class WeeklyReportWorker(
                 Result.success()
                 
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to generate weekly report", e)
+                Log.e(TAG, "Failed to generate weekly report: ${e.javaClass.simpleName}")
                 Result.retry()
             }
         }

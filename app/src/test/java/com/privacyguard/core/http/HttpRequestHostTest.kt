@@ -33,6 +33,43 @@ class HttpRequestHostTest {
         assertEquals(Result.NoHost, read("GET / HTTP/1.1\r\nHost:\r\n\r\n"))
     }
 
+    // Found by the fuzzer: only one trailing dot was removed, so "ads.example.com.." came
+    // back as "ads.example.com.". Every trailing dot goes now, as in NameBlockPolicy, so
+    // the name is decided at every level (as unreadable it would pass unchecked at Minimal).
+    @Test fun a_host_ending_in_several_dots_reads_as_the_name() {
+        val name = Result.Host("ads.example.com")
+        assertEquals(name, read("GET / HTTP/1.1\r\nHost: ads.example.com.\r\n\r\n"))
+        assertEquals(name, read("GET / HTTP/1.1\r\nHost: ads.example.com..\r\n\r\n"))
+        assertEquals(name, read("GET / HTTP/1.1\r\nHost: ads.example.com...:80\r\n\r\n"))
+        assertEquals(name, read("GET http://ads.example.com../x HTTP/1.1\r\n\r\n"))
+        assertEquals(name, read("CONNECT ads.example.com..:443 HTTP/1.1\r\n\r\n"))
+        // Target and Host still have to agree after the dots are gone.
+        assertEquals(name, read("GET http://ads.example.com../x HTTP/1.1\r\nHost: ads.example.com\r\n\r\n"))
+        assertEquals(Result.Unreadable, read("GET http://ads.example.com../x HTTP/1.1\r\nHost: news.example.org\r\n\r\n"))
+        // Dots inside the name are still no name.
+        assertEquals(Result.Unreadable, read("GET / HTTP/1.1\r\nHost: ads..example.com\r\n\r\n"))
+    }
+
+    @Test fun dots_alone_are_no_name() {
+        for (h in listOf(".", "..", "...", ".....")) {
+            assertEquals(h, Result.Unreadable, read("GET / HTTP/1.1\r\nHost: $h\r\n\r\n"))
+            assertEquals(h, Result.Unreadable, read("GET http://$h/x HTTP/1.1\r\n\r\n"))
+            assertEquals(h, Result.Unreadable, read("CONNECT $h:443 HTTP/1.1\r\n\r\n"))
+        }
+    }
+
+    // Trailing dots must give the name the decision path (NameBlockPolicy) uses, in all
+    // three places a name can come from.
+    @Test fun trailing_dots_give_the_name_the_policy_uses() {
+        for (raw in listOf("Example.COM.", "Example.COM..", "Example.COM....")) {
+            val policy = com.privacyguard.vpn.forwarder.NameBlockPolicy.normalize(raw)
+            assertEquals("example.com", policy)
+            assertEquals(raw, Result.Host(policy), read("GET / HTTP/1.1\r\nHost: $raw\r\n\r\n"))
+            assertEquals(raw, Result.Host(policy), read("GET http://$raw/ HTTP/1.1\r\n\r\n"))
+            assertEquals(raw, Result.Host(policy), read("CONNECT $raw:443 HTTP/1.1\r\n\r\n"))
+        }
+    }
+
     @Test fun a_host_that_is_no_name_is_unreadable() {
         assertEquals(Result.Unreadable, read("GET / HTTP/1.1\r\nHost: a b.example\r\n\r\n"))
         assertEquals(Result.Unreadable, read("GET / HTTP/1.1\r\nHost: " + "a".repeat(254) + "\r\n\r\n"))

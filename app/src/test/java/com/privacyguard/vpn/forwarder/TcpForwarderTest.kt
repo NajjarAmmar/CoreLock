@@ -426,6 +426,85 @@ class TcpForwarderTest {
         assertEquals(3L, forwarder.httpUnreadableDropped.get())
     }
 
+    // Trailing dots are stripped like everywhere else, so the name is decided by the policy
+    // at every level. Minimal matters most: there an unreadable request passes unchecked,
+    // so a blocked name with extra dots must still come out as that name.
+    @Test
+    fun a_host_with_trailing_dots_is_decided_by_its_name_at_every_level() {
+        for ((level, failClosed) in listOf(0 to false, 1 to true)) {
+            failClosedForwarder(failClosed = failClosed)
+            val base = 40_350 + level * 4
+            for ((i, wire) in listOf(
+                http("GET / HTTP/1.1\r\nHost: ads.example.com.\r\n\r\n"),
+                http("GET / HTTP/1.1\r\nHost: ads.example.com..\r\n\r\n"),
+                http("GET http://ads.example.com.../x HTTP/1.1\r\n\r\n"),
+            ).withIndex()) {
+                val (rst, at) = sendSegments(base + i, listOf(wire), expectBytes = 1)
+                assertTrue("failsClosed=$failClosed: RST for case $i", rst)
+                assertEquals("failsClosed=$failClosed: bytes at server for case $i", 0, at)
+            }
+            val allowed = http("GET / HTTP/1.1\r\nHost: news.example.org..\r\n\r\n")
+            val (rst, at) = sendSegments(base + 3, listOf(allowed), expectBytes = allowed.size)
+            assertEquals("failsClosed=$failClosed: allowed name passes", false, rst)
+            assertEquals(allowed.size, at)
+            assertEquals(3L, forwarder.httpNameBlocked.get())
+            assertEquals(0L, forwarder.httpUnreadableDropped.get())
+        }
+    }
+
+    @Test
+    fun at_standard_a_host_of_dots_alone_is_reset() {
+        failClosedForwarder(failClosed = true)
+        val wire = http("GET / HTTP/1.1\r\nHost: ...\r\n\r\n")
+        val (rst, at) = sendSegments(40_358, listOf(wire), expectBytes = 1)
+        assertTrue(rst)
+        assertEquals(0, at)
+        assertEquals(1L, forwarder.httpUnreadableDropped.get())
+    }
+
+    // ── Repeated server_name ─────────────────────────────────────────────
+
+    // TLS forbids a repeated extension, and which copy a server reads is not ours to
+    // guess. At Standard and Strict (failsClosed) such a hello is reset whatever the names.
+    @Test
+    fun at_standard_a_hello_with_two_server_names_is_reset() {
+        failClosedForwarder(failClosed = true)
+        val cases = listOf(
+            "same name" to listOf("news.example.org", "news.example.org"),
+            "different names" to listOf("news.example.org", "ads.example.com"),
+            "allowed name second" to listOf("ads.example.com", "news.example.org"),
+            "one valid, one invalid" to listOf("news.example.org", "bad name!.example"),
+        )
+        for ((i, case) in cases.withIndex()) {
+            val (what, names) = case
+            val wire = records(helloWithNames(names.map { it.toByteArray() }))
+            val (sawRst, atServer) = sendSegments(40_360 + i, listOf(wire), expectBytes = 1)
+            assertTrue("RST for $what", sawRst)
+            assertEquals("bytes at server for $what", 0, atServer)
+        }
+        assertEquals(4L, forwarder.helloUnreadableDropped.get())
+        assertEquals(0L, forwarder.sniBlocked.get())
+    }
+
+    @Test
+    fun at_standard_one_server_name_is_still_decided_and_none_still_passes() {
+        failClosedForwarder(failClosed = true)
+        val one = records(helloWithNames(listOf("news.example.org".toByteArray())))
+        val (rst1, at1) = sendSegments(40_370, listOf(one), expectBytes = one.size)
+        assertEquals(false, rst1)
+        assertEquals(one.size, at1)
+        val blocked = records(helloWithNames(listOf("ads.example.com".toByteArray())))
+        val (rst2, at2) = sendSegments(40_371, listOf(blocked), expectBytes = 1)
+        assertTrue(rst2)
+        assertEquals(0, at2)
+        val none = records(helloWithNames(emptyList()))   // HTTPS by IP address
+        val (rst3, at3) = sendSegments(40_372, listOf(none), expectBytes = none.size)
+        assertEquals(false, rst3)
+        assertEquals(none.size, at3)
+        assertEquals(1L, forwarder.sniBlocked.get())
+        assertEquals(0L, forwarder.helloUnreadableDropped.get())
+    }
+
     @Test
     fun requests_without_a_name_and_other_protocols_go_through() {
         failClosedForwarder(failClosed = true)
@@ -488,6 +567,15 @@ class TcpForwarderTest {
         val sni = if (name == null) ByteArray(0)
             else u16(0) + u16(name.size + 5) + u16(name.size + 3) + byteArrayOf(0) + u16(name.size) + name
         val ext = pad + sni                  // the name last, as the split tests need
+        val body = u16(0x0303) + ByteArray(32) + byteArrayOf(0) + u16(2) + u16(0x1301) + byteArrayOf(1, 0) + u16(ext.size) + ext
+        return byteArrayOf(1, (body.size ushr 16).toByte(), (body.size ushr 8).toByte(), body.size.toByte()) + body
+    }
+
+    /** A ClientHello handshake message with one server_name extension per entry of [names]. */
+    private fun helloWithNames(names: List<ByteArray>): ByteArray {
+        fun u16(v: Int) = byteArrayOf((v ushr 8).toByte(), v.toByte())
+        var ext = ByteArray(0)
+        for (name in names) ext += u16(0) + u16(name.size + 5) + u16(name.size + 3) + byteArrayOf(0) + u16(name.size) + name
         val body = u16(0x0303) + ByteArray(32) + byteArrayOf(0) + u16(2) + u16(0x1301) + byteArrayOf(1, 0) + u16(ext.size) + ext
         return byteArrayOf(1, (body.size ushr 16).toByte(), (body.size ushr 8).toByte(), body.size.toByte()) + body
     }

@@ -90,6 +90,7 @@ object ClientHelloParser {
         val pointFmts = mutableListOf<Int>()
         val versions = mutableListOf<Int>()
         var sni: String? = null
+        var sniSeen = false
         var sniRejected = false
         var sniUnreadable = false
         val alpn = mutableListOf<String>()
@@ -103,7 +104,16 @@ object ClientHelloParser {
             val eEnd = (pos + eLen).coerceAtMost(extEnd)
             extTypes += eType
             when (eType) {
-                0x0000 -> {
+                0x0000 -> if (sniSeen) {
+                    // A second server_name: TLS forbids repeating an extension (RFC 8446
+                    // §4.2), and which copy a server reads is not ours to guess. Keeping the
+                    // last one let a blocked first name through, so the name is unreadable
+                    // (dropped at Standard and Strict). Later copies can't undo this.
+                    sni = null
+                    sniRejected = true
+                    sniUnreadable = true
+                } else {
+                    sniSeen = true
                     sni = parseSni(data, pos, eEnd)
                     sniRejected = sni == null && eLen > 0
                     if (sniRejected) sniUnreadable = !sniIsLocalOrLiteral(data, pos, eEnd)

@@ -33,7 +33,7 @@ object FlavorStartup {
             runCatching { com.privacyguard.vpn.mitm.CaUpgradeNotice.checkAtStart(app) }
                 .onFailure { Log.w(TAG, "CA notice check failed: ${it.javaClass.simpleName}") }
             runCatching { ManagedConfigApplier.apply(app) }
-                .onFailure { Log.e(TAG, "Failed to apply managed configuration at startup", it) }
+                .onFailure { Log.e(TAG, "Failed to apply managed configuration at startup: ${it.javaClass.simpleName}") }
         }
     }
 }

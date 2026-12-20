@@ -174,7 +174,7 @@ class PruneWorker(
             throw e
         } catch (e: Exception) {
             // Typically SQLITE_BUSY while the VPN is writing; try again later.
-            Log.w(TAG, "Database maintenance failed", e)
+            Log.w(TAG, "Database maintenance failed: ${e.javaClass.simpleName}")
             if (runAttemptCount < 3) Result.retry() else Result.failure()
         }
     }

@@ -320,7 +320,7 @@ class PrivacyVpnService : VpnService() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                Log.e(TAG, "FATAL: startVpn crashed", e)
+                Log.e(TAG, "FATAL: startVpn crashed: ${e.javaClass.simpleName}")
                 runCatching { releaseResources() }
             }
         }

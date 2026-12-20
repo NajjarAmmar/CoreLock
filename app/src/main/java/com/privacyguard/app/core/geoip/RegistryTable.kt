@@ -30,7 +30,7 @@ object RegistryTable {
         val app = context.applicationContext
         thread(name = "geoip-load", isDaemon = true) {
             runCatching { app.assets.open(ASSET).use { ranges = read(it) } }
-                .onFailure { Log.w(TAG, "GeoIP table not loaded: ${it.message}") }
+                .onFailure { Log.w(TAG, "GeoIP table not loaded: ${it.javaClass.simpleName}") }
             loading = false
         }
     }

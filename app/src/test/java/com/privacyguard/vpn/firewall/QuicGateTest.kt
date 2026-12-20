@@ -176,6 +176,28 @@ class QuicGateTest {
         assertTrue("Minimal forwards it", minimal is Verdict.Forward)
     }
 
+    /** A QUIC Initial whose ClientHello repeats server_name is dropped like a TCP one. */
+    @Test
+    fun a_hello_with_two_server_names_is_dropped_at_standard_and_strict() {
+        val cases = listOf(
+            arrayOf("news.example.org", "news.example.org"),
+            arrayOf("news.example.org", "ads.example.com"),
+            arrayOf("news.example.org", "bad name!.example"),
+        )
+        for (names in cases) {
+            val packet = initial(crypto(0, com.privacyguard.core.tls.QuicTestPackets.clientHelloWithNames(*names)), pn = 0)
+            for (level in listOf(BlockLevel.STANDARD, BlockLevel.STRICT)) {
+                val g = gate(level, choice = false)
+                assertSame("${names.toList()} at $level", Verdict.Drop, g.onNewFlow("f", packet))
+                assertEquals(1L, g.unreadableFlows.get())
+            }
+            assertTrue("Minimal forwards it", gate(BlockLevel.MINIMAL).onNewFlow("f", packet) is Verdict.Forward)
+        }
+        // One server_name is still read and forwarded with its name.
+        val one = initial(crypto(0, com.privacyguard.core.tls.QuicTestPackets.clientHelloWithNames("news.example.org")), pn = 0)
+        assertEquals("news.example.org", gate(BlockLevel.STANDARD, choice = false).onNewFlow("f", one).forwardedHelloSni())
+    }
+
     @Test
     fun unreadable_initial_passes_at_minimal() {
         val g = gate(BlockLevel.MINIMAL)

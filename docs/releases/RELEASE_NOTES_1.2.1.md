@@ -48,6 +48,10 @@ Before 1.2.1 a Block rule matched only the exact name you typed.
   they are now stopped, like the others. Look-alike site names (for example a fake bank
   name written with letters from another alphabet) on the downloaded block lists are now
   blocked; they used to be left out of the lists.
+- **Two more fixes in how site names are read.** A secure connection that gives its site
+  name in an ambiguous way is now stopped at Standard and Strict. The site name in an
+  unencrypted request is now read exactly as everywhere else in CoreLock, so your rules
+  and the lists apply to it at every level.
 
 ## HTTPS inspection and SIEM (only if your organisation uses them)
 
