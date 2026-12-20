@@ -35,7 +35,7 @@ const SECRET_RULES = [
 ];
 
 // A value that only stands in for a secret.
-const PLACEHOLDER = /^(?:x+|\*+|\.{3}|<[^>]*>|\$\{?.*|%[A-Z_]+%|changeme|change_me|change-me|your[_-]?.*|example.*|placeholder|redacted|dummy|none|null|empty|password|secret|token)$/i;
+const PLACEHOLDER = /^(?:x+|\*+|\.{3}|<[^>]*>|\$\{?.*|%[A-Z_]+%|changeme|change_me|change-me|your[_-]?.*|example.*|placeholder|redacted|dummy|none|null|empty|password|secret|token|value)$/i;
 
 // Signing passwords with a literal value: properties/YAML lines (NAME=value, NAME: value)
 // and quoted literals in code (storePassword = "value"). In code files only a quoted literal
