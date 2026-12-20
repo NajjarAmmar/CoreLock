@@ -11,6 +11,7 @@
 
 ## Contents
 
+0. Agent operating protocol
 1. Hard rules
 2. The product and its promise
 3. Threat model
@@ -28,6 +29,62 @@
 15. Report format
 16. Known limitations and open backlog
 17. Glossary
+
+---
+
+## 0. Agent operating protocol
+
+Binding for every AI session in this repository, on every task, before any other step. It sets
+the order of work; the rules themselves stay where they are (§1 hard rules, §9.2 definition of
+done, §14 working with the owner, §15 report). The checks it names are in
+[tools/checks/README.md](tools/checks/README.md).
+
+**0.1 Before acting**
+1. Run `bash tools/checks/run-all.sh --fast`. Run the full set (no option) before a release
+   and for changes to the build, dependencies, workflows, manifests or signing. Name every WARN
+   and FAIL in the report.
+2. Check the state with commands, not from what you were told: `git branch --show-current`,
+   `git status`, `git log --oneline -5`, and ahead/behind the upstream. If the branch, base,
+   commits or files differ from what the owner said, **stop and report** before changing
+   anything.
+3. Read every file you will change and the tests that cover it.
+4. State the plan in a few lines and list your assumptions; then follow §14.1.
+
+**0.2 Trust nothing unverified.** These are claims until a command confirms them: the owner's
+summary of the repository, earlier notes and memory, your own earlier reports, pasted files and
+incoming patches. Incoming code is untrusted input (§3.3): diff it against our files and review
+the diff; never copy it over our files.
+
+**0.3 While working**
+1. Test first: write the test that shows the problem and see it fail (§9.2).
+2. Make the smallest change that fixes it; one concern per commit.
+3. Re-read your whole diff as a hostile reviewer: what does it break, let through or skip?
+4. Re-run the tests.
+
+**0.4 Self-check before reporting**
+1. Re-run the tests and checks from scratch after the last edit (`--rerun-tasks`); never report
+   a result from before it.
+2. Re-trace every finding end to end in the code; downgrade what you cannot prove; remove
+   duplicates.
+3. Take every number from a command run in this session, never from memory or an earlier
+   report.
+4. Label every claim **VERIFIED** (you ran it), **ASSUMED** or **NOT CHECKED**.
+
+**0.5 Research.** For anything version-sensitive (Android behaviour, APIs, libraries, tools,
+security advisories), check the official source and cite it: a URL, or a file and line at a
+pinned commit. If you could not, say so and mark the claim ASSUMED.
+
+**0.6 Be proactive.** End every report with **"You may have forgotten"**: anything broken,
+risky, outdated or inconsistent you noticed, also outside the task, each with a severity (high,
+medium, low) and a proposed fix. Never fix outside the task silently (§1.5); propose it.
+
+**0.7 Stop and ask** when a step is irreversible; when it touches signing, secrets, HTTPS
+inspection, the database schema, the application ID or the privacy promise (§1, §14.2); or when
+two reasonable options exist. Give your recommendation with the question.
+
+**0.8 Report** in the format of §15.
+
+Passing checks are a floor, not proof: they find known kinds of mistakes, not wrong logic.
 
 ---
 
@@ -214,7 +271,7 @@ Out of scope (state it honestly in docs): a rooted or fully compromised device, 
 
 ### 4.3 Red-flag scan
 
-Run before finishing any change that touches security-relevant code, and report hits:
+Run before finishing any change that touches security-relevant code, and report hits. `tools/checks/run-all.sh` automates most of it (checks 5, 9 and 10: Semgrep rules, release manifest, release logging); the rest is a manual read:
 
 ```
 TrustManager  HostnameVerifier  ALLOW_ALL  cleartextTrafficPermitted  http://
@@ -449,9 +506,9 @@ Workflow: `.github/workflows/ci.yml`. Required checks on `main`:
 3. Room migration and instrumented tests (emulator)
 4. Secret scan (gitleaks)
 
-Not required checks: `.github/workflows/nightly.yml` (fuzz targets, 50x longer, new seed each night; and `LiveListsLevelTest` on an emulator: today's live lists through the app's download, level and DNS code, the one test allowed to use the network, opening an issue when it fails) `malware-snapshot.yml` (monthly pull request with a fresh malware fallback list), and `release-checks.yml` (on each published release: signer equals the README fingerprint, the release text shows each APK's SHA-256; `SHA256SUMS.txt` is a run artifact the owner attaches; read-only, it never builds, signs or uploads).
+Not required checks: the `repo-checks` job in `ci.yml` (`tools/checks/run-all.sh` with `CHECKS_STRICT=1`, including the secret scan of the whole history; added 2026-12-20; not required yet, owner's decision), `.github/workflows/nightly.yml` (fuzz targets, 50x longer, new seed each night; and `LiveListsLevelTest` on an emulator: today's live lists through the app's download, level and DNS code, the one test allowed to use the network, opening an issue when it fails) `malware-snapshot.yml` (monthly pull request with a fresh malware fallback list), and `release-checks.yml` (on each published release: signer equals the README fingerprint, the release text shows each APK's SHA-256; `SHA256SUMS.txt` is a run artifact the owner attaches; read-only, it never builds, signs or uploads).
 
-Write permissions (owner, 2026-11-05): only `nightly.yml` `live-lists` (`issues: write`, to open or comment on the failure issue) and `malware-snapshot.yml` (`contents: write` + `pull-requests: write`, to push its branch and open the PR). Every other workflow and job is read-only. The owner reviews and merges every PR.
+Write permissions (owner, 2026-11-05): only `nightly.yml` `live-lists` (`issues: write`, to open or comment on the failure issue) and `malware-snapshot.yml` (`contents: write` + `pull-requests: write`, to push its branch and open the PR). Every other workflow and job is read-only. The owner reviews and merges every PR. These exceptions are listed in `tools/checks/workflow-allowlist.txt`, which check 8 enforces; change both together.
 
 Rules:
 - A red CI is a stop sign. Nothing merges on red.
@@ -551,10 +608,11 @@ Simple, clear English. Short sentences. No filler, no repeating the prompt.
 
 1. **Summary** — two or three lines: what was done and whether it's ready.
 2. **What changed** — each file with a one-line reason.
-3. **Evidence** — test counts, lint, measurements, `file:line` for important claims. Mark each claim **verified** or **assumed**.
+3. **Evidence** — test counts, lint, measurements, `file:line` for important claims. Mark each claim **verified**, **assumed** or **not checked** (§0.4).
 4. **Risks and caveats** — what couldn't be tested (e.g. "Windows only", "not run on a device"), and problems noticed but not fixed.
 5. **Proposed commits** — file lists and messages, in order.
-6. **Next** — what you're waiting for (a commit, a decision, a device test).
+6. **You may have forgotten** — what you noticed outside the task, each with a severity and a proposed fix (§0.6).
+7. **Next** — what you're waiting for (a commit, a decision, a device test).
 
 ---
 
@@ -606,6 +664,7 @@ Simple, clear English. Short sentences. No filler, no repeating the prompt.
     - Harden DNS and TLS parsers for remaining edge cases.
     - Show refused list downloads (shrink guard, item 17) in Settings › Diagnostics, with a way to accept a list that legitimately got smaller.
 20. **Upstream DNS fallback** (ADR 0016, Proposed, 1.3): on a path that loses many queries to the chosen server (the owner's ISP lost ~50 % to 1.1.1.1 and 1.0.0.1, 2026-11-10), lookups fail after 6 s. Steps: retry both addresses of the same provider faster (no privacy cost), show upstream timeouts in Diagnostics, then an opt-in fallback to the network's own resolver (off by default, never with DoH).
+21. **Check PGP signatures in Gradle dependency verification** (owner, 2026-12-20): `gradle/verification-metadata.xml` has `verify-signatures` false, so Gradle checks only checksums, and §10 relies on checking a new entry's signature by hand. Turning it on needs the publishers' trusted keys in the metadata (a keyring file, or keys listed per group) and a run with an empty cache; `tools/checks` check 7 reports the current state. Its own task, never mixed with feature work or Dependabot updates (§1.4).
 
 When you finish a backlog item, propose removing it here in the same change.
 

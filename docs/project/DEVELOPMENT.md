@@ -160,6 +160,8 @@ Debug builds only (`src/debug`, never in release):
 
 | Script | What it does |
 |---|---|
+| `tools/checks/run-all.sh` | Runs the 12 repository security checks (secrets in the whole history, Semgrep, vulnerable libraries, dependency verification, workflows, release manifest, logging, doc links, agent settings). Optional pre-commit hook: `git config core.hooksPath tools/checks/hooks`. See [tools/checks/README.md](../../tools/checks/README.md). |
+| `tools/semgrep/corelock-rules.yml` | Semgrep rules for the red flags of CLAUDE.md §4.3, with the accepted hits in [tools/semgrep/README.md](../../tools/semgrep/README.md); run as check 5. |
 | `tools/geoip/GenerateGeoIp.java` | Builds `app/src/main/assets/geoip_v4.bin` from the five regional internet registries' public "delegated-extended" files. |
 | `tools/repro/protection-paused.sh` | Repro on an emulator for Home briefly showing "Protection is paused" while the tunnel came back by itself. |
 | `tools/repro/startup-dns-wait.sh` | Runs on the phone: measures how long lookups wait while CoreLock starts ([PHONE_TEST_1.2.1.md](../testing/PHONE_TEST_1.2.1.md), check G). |

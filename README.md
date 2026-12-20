@@ -595,7 +595,7 @@ app/src/
 ├── test/        JVM unit, property and fuzz tests
 └── androidTest/ instrumented tests and Room migrations
 docs/            documentation (index: docs/README.md)
-tools/           GeoIP table generator and repro scripts
+tools/           security checks, Semgrep rules, GeoIP table generator, repro scripts
 ```
 
 The full map: [docs/architecture/CODE_MAP.md](docs/architecture/CODE_MAP.md).
@@ -628,6 +628,11 @@ The rules from CLAUDE.md that matter most:
   host the app contacts is listed in this README; a test fails when one is missing from
   the setup screen that tells users what leaves the phone.
 - **Public repository:** security findings stay generic until they are fixed.
+- **Checks before and after.** `bash tools/checks/run-all.sh` runs the repository's security
+  checks: secrets in the files and the whole history, the Semgrep rules, vulnerable
+  libraries, dependency verification, workflow pinning, the release manifest and more
+  ([tools/checks/README.md](tools/checks/README.md)). CLAUDE.md §0 makes the agent run them
+  before it starts and before it reports.
 
 #### Requirements
 

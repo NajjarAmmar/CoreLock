@@ -46,22 +46,27 @@ CoreLock promises no telemetry, and that includes its tools.
 
 ## Known false positives and accepted hits
 
-Every hit needs a look; these are known and accepted (checked with Semgrep 1.189.0):
+Every hit needs a look; these are known and accepted (checked with Semgrep 1.189.0). "Hits" is how
+many results the row accepts: `tools/checks/checks/05-semgrep.sh` fails on any hit over it.
 
-| Where | Rule | Why it is accepted |
-|---|---|---|
-| `core/tls/ClientHelloParser.kt` (`ja3Hash`) | `weak-hash` | JA3 is defined as an MD5 of the fingerprint string; it identifies, it protects nothing. |
-| `core/tls/QuicInitial.kt` (header protection) | `ecb-or-static-cipher` | QUIC header protection is AES-ECB on one block by specification (RFC 9001 §5.4.3). |
-| `vpn/forwarder/DnsHandler.kt` (DoH socket) | `tls-socket-without-name-check` | `endpointIdentificationAlgorithm = "HTTPS"` is set right after the cast; the rule can't see it. |
-| `vpn/mitm/MitmEngine.kt` (upstream socket) | `tls-socket-without-name-check` | Same: the host name check is set right after the cast. |
-| `vpn/mitm/MitmEngine.kt` (`accept()`) | `tls-socket-without-name-check` | Server side of the inspection proxy: there is no host name to check. |
-| `vpn/mitm/MitmEngine.kt` (server context) | `trust-all-certificates` | The context that faces the device as a server; it requests no client certificate and never checks a real server. The upstream side uses the platform trust store with host name checks. |
-| `data/repository/LocalDataEraser.kt` | `sql-built-from-strings` | The table names come from a constant list in the same file. |
-| `app/adprivacy/AdPrivacyLinks.kt` | `empty-catch` | The loop tries the next settings screen; a total failure is returned as `false` and shown. |
+| Where | Rule | Hits | Why it is accepted |
+|---|---|---|---|
+| `core/tls/ClientHelloParser.kt` (`ja3Hash`) | `weak-hash` | 1 | JA3 is defined as an MD5 of the fingerprint string; it identifies, it protects nothing. |
+| `core/tls/QuicInitial.kt` (header protection) | `ecb-or-static-cipher` | 1 | QUIC header protection is AES-ECB on one block by specification (RFC 9001 §5.4.3). |
+| `vpn/forwarder/DnsHandler.kt` (DoH socket) | `tls-socket-without-name-check` | 1 | `endpointIdentificationAlgorithm = "HTTPS"` is set right after the cast; the rule can't see it. |
+| `vpn/mitm/MitmEngine.kt` (upstream socket) | `tls-socket-without-name-check` | 1 | Same: the host name check is set right after the cast. |
+| `vpn/mitm/MitmEngine.kt` (`accept()`) | `tls-socket-without-name-check` | 1 | Server side of the inspection proxy: there is no host name to check. |
+| `vpn/mitm/MitmEngine.kt` (server context) | `trust-all-certificates` | 2 | The context that faces the device as a server (`checkClientTrusted` and `checkServerTrusted`, one hit each); it requests no client certificate and never checks a real server. The upstream side uses the platform trust store with host name checks. |
+| `data/repository/LocalDataEraser.kt` | `sql-built-from-strings` | 1 | The table names come from a constant list in the same file. |
+| `app/adprivacy/AdPrivacyLinks.kt` | `empty-catch` | 1 | The loop tries the next settings screen; a total failure is returned as `false` and shown. |
 
 ## Not covered
 
 The rules read Kotlin only. Manifest and resource items of §4.3 (`exported="true"`,
-`cleartextTrafficPermitted`) are left to lint, `ReceiverExportTest` and
-`NetworkSecurityConfigTest`, not checked here. `Log.w`/`Log.e` lines that write a domain, an
-address or a package name in their own text are not caught either; review them by hand.
+`cleartextTrafficPermitted`) are left to lint, `ReceiverExportTest`, `NetworkSecurityConfigTest`
+and `tools/checks/checks/09-android-manifest.sh`, not checked here. `Log.w`/`Log.e` lines that
+write a domain, an address or a package name in their own text are not caught by these rules;
+`tools/checks/checks/10-logging.sh` catches the usual variable names, and the rest still needs a
+look by hand.
+
+These rules run as check 5 of `tools/checks/run-all.sh` (see [tools/checks/README.md](../checks/README.md)).
